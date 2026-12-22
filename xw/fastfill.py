@@ -51,13 +51,15 @@ def _load_lib():
         try:
             need_build = (not _SO.exists()) or (_SO.stat().st_mtime < _SRC.stat().st_mtime)
             if need_build:
-                cc = shutil.which("cc") or shutil.which("clang") or shutil.which("gcc")
+                # On Windows clang builds for MSVC and rejects these flags; gcc (MinGW) works.
+                names = ("gcc", "cc") if os.name == "nt" else ("cc", "clang", "gcc")
+                cc = next(filter(None, map(shutil.which, names)), None)
                 if not cc:
                     return None
                 _SO.parent.mkdir(parents=True, exist_ok=True)
                 tmp_so = _SO.with_suffix(f".{os.getpid()}.tmp.so")
                 res = subprocess.run(
-                    [cc, "-O3", "-shared", "-fPIC", str(_SRC), "-o", str(tmp_so), "-lm"],
+                    [cc, "-O3", "-shared", "-fPIC", str(_SRC), "-o", str(tmp_so), "-lm", *(["-static"] if os.name == "nt" else [])],
                     capture_output=True,
                     timeout=30,
                 )
