@@ -1,0 +1,15 @@
+name: Wort fehlt oder stört
+description: Ein Wort ergänzen, sperren oder anders bewerten
+labels: [wortliste]
+body:
+  - type: input
+    id: wort
+    attributes: {label: Wort}
+    validations: {required: true}
+  - type: dropdown
+    id: was
+    attributes: {label: Was soll passieren?, options: [Ergänzen, Sperren, Höher bewerten, Niedriger bewerten]}
+    validations: {required: true}
+  - type: textarea
+    id: warum
+    attributes: {label: Warum?}

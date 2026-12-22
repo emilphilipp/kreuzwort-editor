@@ -1,0 +1,52 @@
+{
+ "format": "xw-puzzle/1",
+ "title": "Mini-Beispiel",
+ "author": "",
+ "note": "",
+ "rows": [
+  "SEE#WAS",
+  "OHR#AMI",
+  "GEBIETE",
+  "##ESC##",
+  "GEBOHRT",
+  "AVE#SAO",
+  "RAN#TUN"
+ ],
+ "clues": {
+  "1A": "Gewässer, das man zu Fuß umrunden kann",
+  "1D": "Zieht Schwimmer in die Tiefe",
+  "2D": "Wird auf dem Standesamt geschlossen",
+  "3D": "Heftig zittern (geh.)",
+  "4A": "‚___ ist los?‘",
+  "4D": "Tut der Tannenbaum im Wald (er ___)",
+  "5D": "Behörde",
+  "6D": "Höfliche Anrede",
+  "7A": "Wohnort jedes Ohrwurms",
+  "8A": "Freund auf Französisch",
+  "9A": "Regionen, Territorien",
+  "10D": "Normungsorganisation (Abk.)",
+  "11A": "Fluchttaste auf der Tastatur",
+  "12A": "Hat der Zahnarzt, leider",
+  "12D": "Fertig gekocht",
+  "13D": "Adams Partnerin",
+  "14D": "Nicht glatt",
+  "15D": "Material der Töpferin",
+  "16A": "___ Maria",
+  "17A": "___ Paulo",
+  "18A": "Lief, auf Englisch",
+  "19A": "Machen"
+ },
+ "settings": {
+  "symmetry": "rotational",
+  "themeless": true,
+  "min_score": 30
+ },
+ "theme": [],
+ "words": [],
+ "art": {
+  "shaded": [],
+  "outline": []
+ },
+ "locked": [],
+ "versions": []
+}

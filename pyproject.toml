@@ -1,0 +1,33 @@
+[project]
+name = "kreuzwort-editor"
+version = "0.1.0.dev0"
+description = "German crossword construction kit: grid editor, autofill, scored word list, print and play export"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSES/*", "NOTICE"]
+dependencies = ["qrcode>=8.3.1"]
+
+[project.scripts]
+xw = "xw.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.9"]
+wordlist = ["spylls>=0.1.7", "wordfreq>=3.1.1"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["xw"]
+
+[tool.ruff]
+line-length = 140
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+ignore = ["E701", "E702", "E731", "E741"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

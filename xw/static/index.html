@@ -1,0 +1,1044 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kreuzwort-Editor</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --cell: 34px;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --slot: #dbeafe;
+    --sel: #fde047;
+    --line: #1f2937;
+    --bg: #f5f5f4;
+    --card: #ffffff;
+    --border: #e5e7eb;
+    --muted: #6b7280;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; color: #111827; background: var(--bg); }
+
+  header {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    padding: 8px 16px; background: var(--card); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 10;
+  }
+  header h1 { font-size: 15px; font-weight: 700; margin: 0 4px 0 0; letter-spacing: -.01em; }
+  .sp { flex: 1; }
+
+  input, select, button, textarea { font: inherit; }
+  input[type=text], input[type=number], select, textarea {
+    padding: 5px 8px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; color: #111827;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(37,99,235,.15); }
+  button {
+    padding: 5px 11px; border: 1px solid #d1d5db; background: #fff; color: #111827;
+    border-radius: 6px; cursor: pointer; white-space: nowrap; font-weight: 500;
+    transition: background .12s, border-color .12s;
+  }
+  button:hover { background: #f3f4f6; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.primary:hover { background: #1d4ed8; }
+  button.on { background: #111827; color: #fff; border-color: #111827; }
+  button.danger { color: #b91c1c; border-color: #fca5a5; }
+  button.danger:hover { background: #fef2f2; }
+  button.armed { background: #dc2626; color: #fff; border-color: #dc2626; }
+  button.ghost { border-color: transparent; background: transparent; color: #374151; }
+  button.ghost:hover { background: #f3f4f6; }
+  button.sm { padding: 3px 8px; font-size: 12px; }
+
+  #saved { font-size: 12px; color: #15803d; min-width: 82px; }
+  #extBanner {
+    display: none; background: #fffbeb; border-bottom: 1px solid #fde68a;
+    padding: 6px 16px; font-size: 13px; color: #92400e; align-items: center; gap: 10px;
+  }
+  #extBanner.show { display: flex; }
+
+  #newBar {
+    display: none; background: #f8fafc; border-bottom: 1px solid var(--border);
+    padding: 8px 16px; gap: 8px; align-items: center; flex-wrap: wrap;
+  }
+  #newBar.show { display: flex; }
+
+  main { display: flex; gap: 18px; padding: 16px; align-items: flex-start; max-width: 1440px; margin: 0 auto; }
+  main.wide { flex-direction: column; align-items: stretch; max-width: 1600px; }
+  main.wide #left { overflow-x: auto; }
+  main.wide .tools, main.wide #advTools, main.wide #statusBar, main.wide #legend { max-width: none; }
+  main.wide #right { width: 100%; min-width: 0; }
+  #left { flex: none; }
+
+  #gridwrap {
+    display: inline-grid; border: 2px solid var(--line); background: var(--line);
+    gap: 1px; user-select: none; border-radius: 2px; box-shadow: 0 1px 3px rgba(0,0,0,.08);
+  }
+  .cell { width: var(--cell); height: var(--cell); background: #fff; position: relative; cursor: pointer; }
+  .cell.black { background: #111827; }
+  .cell.shaded { background: #e5e7eb; }
+  .cell.inslot { background: var(--slot); }
+  .cell.sel { background: var(--sel); }
+  .cell.locked .ch { color: #991b1b; }
+  .cell.locked::after {
+    content: ""; position: absolute; right: 2px; bottom: 2px;
+    width: 5px; height: 5px; border-radius: 50%; background: #991b1b;
+  }
+  .cell .num { position: absolute; top: 1px; left: 2px; font-size: 9px; color: #374151; line-height: 1; }
+  .cell .ch {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-weight: 600; font-size: calc(var(--cell) * .54);
+  }
+
+  .tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 6px; max-width: 620px; }
+  #advTools {
+    display: none; flex-wrap: wrap; gap: 8px; align-items: center;
+    padding: 8px 10px; margin: 4px 0 8px; max-width: 620px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px; font-size: 13px;
+  }
+  #advTools.show { display: flex; }
+
+  #statusBar {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    min-height: 24px; margin-top: 6px; max-width: 620px; font-size: 13px; color: #374151;
+  }
+  #variantBar {
+    display: none; align-items: center; gap: 4px; background: var(--accent-soft);
+    border: 1px solid #bfdbfe; border-radius: 6px; padding: 2px 6px; font-size: 12px; color: #1e40af;
+  }
+  #variantBar.show { display: inline-flex; }
+
+  #legend { font-size: 12px; color: var(--muted); margin-top: 6px; max-width: 620px; }
+  kbd { background: #e5e7eb; border-radius: 3px; padding: 1px 4px; font-size: 11px; color: #374151; }
+
+  #right {
+    flex: 1; min-width: 390px; background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.05); overflow: hidden;
+  }
+  .tabs { display: flex; border-bottom: 1px solid var(--border); background: #fafafa; }
+  .tabs button {
+    flex: 1; border: none; border-radius: 0; background: none; padding: 10px 12px;
+    border-bottom: 2px solid transparent; color: #4b5563; font-weight: 600; font-size: 13px;
+  }
+  .tabs button:hover { background: #f3f4f6; color: #111827; }
+  .tabs button.active { border-bottom-color: var(--accent); color: var(--accent); background: #fff; }
+  .tab-badge {
+    display: inline-block; margin-left: 5px; padding: 0 6px; border-radius: 99px;
+    font-size: 11px; font-weight: 600; background: #e5e7eb; color: #374151;
+  }
+  .tab-badge.ok { background: #dcfce7; color: #166534; }
+  .tab-badge.warn { background: #fef3c7; color: #92400e; }
+  .tab-badge.err { background: #fee2e2; color: #991b1b; }
+
+  .panel { padding: 12px 16px; display: none; max-height: calc(100vh - 130px); overflow: auto; }
+  .panel.active { display: block; }
+
+  h3 { margin: 14px 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+  h3:first-child { margin-top: 2px; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .row { display: flex; gap: 6px; align-items: center; margin: 5px 0; flex-wrap: wrap; }
+  .row input[type=text] { flex: 1; min-width: 110px; }
+
+  details {
+    margin-top: 12px; border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 12px; background: #fafafa;
+  }
+  details summary { cursor: pointer; font-weight: 600; font-size: 13px; color: #1f2937; list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::before { content: "▸ "; color: var(--muted); }
+  details[open] summary::before { content: "▾ "; }
+  details[open] summary { margin-bottom: 8px; }
+
+  .cand {
+    display: grid; grid-template-columns: 1fr auto auto; gap: 8px;
+    padding: 4px 8px; border-radius: 5px; cursor: pointer; font-family: ui-monospace, Menlo, monospace;
+    font-size: 13px;
+  }
+  .cand:hover { background: var(--accent-soft); }
+  .cand.bad { color: #b91c1c; opacity: .5; }
+  .cand.dupe { text-decoration: line-through; }
+  .disp { color: var(--muted); font-family: -apple-system, system-ui, sans-serif; }
+  .sc { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; }
+
+  .check { padding: 6px 10px; border-radius: 6px; margin-bottom: 5px; font-size: 13px; }
+  .check.error { background: #fee2e2; color: #991b1b; }
+  .check.warning { background: #fef3c7; color: #92400e; }
+  .check.info { background: #eff6ff; color: #1e40af; }
+
+  .prog-wrap { background: #e5e7eb; height: 6px; border-radius: 99px; overflow: hidden; margin: 6px 0 10px; }
+  .prog-bar { background: var(--accent); height: 100%; width: 0; transition: width .2s; }
+
+  .clue {
+    display: grid; grid-template-columns: 44px 1fr; gap: 2px 8px;
+    margin-bottom: 7px; padding: 6px 8px; border-radius: 6px; border: 1px solid transparent;
+    align-items: start;
+  }
+  .clue.cur { background: var(--accent-soft); border-color: #bfdbfe; }
+  .clue .k { font-weight: 700; padding-top: 1px; color: #374151; font-size: 13px; }
+  .clue .ans { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #4b5563; display: flex; gap: 6px; align-items: center; }
+  .clue textarea { width: 100%; min-height: 30px; margin-top: 3px; resize: vertical; font-size: 13px; }
+  .badge-theme { background: #fef3c7; color: #92400e; border-radius: 4px; padding: 0 5px; font-size: 10px; font-family: system-ui; font-weight: 700; }
+  .warn { color: #c2410c; font-size: 12px; margin-top: 2px; }
+
+  .ver { display: flex; gap: 8px; align-items: center; padding: 5px 0; border-bottom: 1px solid #f3f4f6; }
+  .ver .lbl { flex: 1; font-size: 13px; }
+  a.link { color: var(--accent); cursor: pointer; text-decoration: underline; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Kreuzwort-Editor</h1>
+  <select id="loadSel" title="Projekt wechseln" style="max-width:320px"></select>
+  <button id="toggleNewBtn" class="sm">+ Neu</button>
+  <button id="reloadBtn" class="sm ghost" title="Projekt von Festplatte neu laden">↻</button>
+  <span id="saved"></span>
+  <span class="sp"></span>
+  <button id="undoBtn" title="Rückgängig (Cmd/Ctrl+Z)">↶ Undo</button>
+  <button id="exportBtn" class="primary" title="Druck-HTML, Spiel-HTML und .ipuz erzeugen">Exportieren</button>
+</header>
+
+<div id="extBanner">
+  <span>⚠ Diese Datei wurde außerhalb des Browsers geändert.</span>
+  <button id="extReloadBtn" class="sm primary">Jetzt neu laden</button>
+  <button id="extDismissBtn" class="sm ghost">Ignorieren</button>
+</div>
+
+<div id="newBar">
+  <b>Neues Projekt:</b>
+  <input type="text" id="newName" placeholder="Name, z.B. weihnachten2026" style="width:190px">
+  <input type="number" id="rowsN" value="17" min="5" max="25" style="width:58px">×<input type="number" id="colsN" value="17" min="5" max="25" style="width:58px">
+  <button id="newBtn" class="primary sm">Anlegen</button>
+  <button id="cancelNewBtn" class="sm ghost">Abbrechen</button>
+</div>
+
+<main>
+  <div id="left">
+    <div id="gridwrap"></div>
+
+    <div class="tools">
+      <button id="fillBtn" class="primary" title="Füllt leere Felder mit dem schnellen Solver (bis zu 5 Varianten)">Autofill</button>
+      <button id="replaceBtn" title="Ersetzt nur das ausgewählte Wort (und bei Bedarf direkte Nachbarn)">Wort ersetzen</button>
+      <button id="blockReplaceBtn" class="danger" title="Setzt das ausgewählte Wort auf die Blocklist und ersetzt es lokal">Sperren &amp; ersetzen</button>
+      <button id="lockBtn" title="Aktuelles Wort sperren/entsperren">🔒 Sperren</button>
+      <button id="advToggleBtn" class="ghost">Optionen ▾</button>
+    </div>
+
+    <div id="advTools">
+      <button id="blockBtn" class="sm" title="Klick auf Felder schaltet schwarz/weiß (symmetrisch)">◼ Block-Modus</button>
+      <button id="clearBtn" class="sm danger" title="Alle nicht gesperrten Buchstaben löschen">Füllung leeren</button>
+      <label>Min-Score <input type="number" id="minScore" value="30" min="0" max="100" style="width:54px"></label>
+      <select id="artMode" title="Gitter-Kunst (unabhängig von Symmetrie)">
+        <option value="">Kunst: aus</option>
+        <option value="shaded">▦ Schattieren</option>
+        <option value="outline">▭ Umriss</option>
+      </select>
+      <button id="artClear" class="sm ghost">Kunst löschen</button>
+    </div>
+
+    <div id="statusBar">
+      <div id="variantBar">
+        <button id="varPrev" class="sm ghost" style="padding:1px 6px">‹</button>
+        <span id="varLabel">1/1</span>
+        <button id="varNext" class="sm ghost" style="padding:1px 6px">›</button>
+      </div>
+      <div id="status"></div>
+    </div>
+
+    <div id="legend">
+      <kbd>A–Z</kbd> tippen · <kbd>←↑↓→</kbd> navigieren (mit Umbruch) · <kbd>Tab</kbd> nächstes Wort · <kbd>Leertaste</kbd> Richtung · <kbd>Shift</kbd>+Klick schwarz · <kbd>⌘Z</kbd> Undo ·
+      <span style="color:#991b1b;font-weight:600">rot●</span> gesperrt
+    </div>
+  </div>
+
+  <div id="right">
+    <div class="tabs">
+      <button data-tab="p-grid" class="active">1. Gitter</button>
+      <button data-tab="p-clues">2. Hinweise <span id="clueBadge" class="tab-badge">0/0</span></button>
+      <button data-tab="p-export">3. Prüfen &amp; Export <span id="checkBadge" class="tab-badge">–</span></button>
+    </div>
+
+    <!-- 1. GITTER -->
+    <div class="panel active" id="p-grid">
+      <div class="row">
+        <b id="candHead" style="font-family:ui-monospace,Menlo,monospace">–</b>
+        <input type="text" id="candFilter" placeholder="Kandidaten filtern…">
+        <label class="muted"><input type="checkbox" id="onlyViable" checked> nur passende</label>
+      </div>
+      <div class="muted" style="margin-bottom:6px">Klick trägt das Wort ein. Rechts: Kreuzungs-Optionen · Score.</div>
+      <div id="candList" style="max-height:360px;overflow:auto"></div>
+
+      <details id="secTheme">
+        <summary>Thema, Muster &amp; eigene Wörter</summary>
+        <h3>Themenantworten</h3>
+        <div id="themeList"></div>
+        <div class="row">
+          <button id="themeAdd" class="sm">+ Themenwort</button>
+          <button id="themeCheck" class="sm">Prüfen</button>
+          <label class="muted">Zeilen <input type="text" id="themeRows" placeholder="z.B. 4,9,14" style="width:82px;flex:none"></label>
+        </div>
+        <div id="themePlan"></div>
+        <div class="row">
+          <button id="themePlace" class="sm">Themenwörter ins leere Gitter setzen</button>
+          <button id="genBtn" class="sm">Muster generieren</button>
+          <label class="muted">max. Länge <input type="number" id="maxRun" value="8" min="5" max="15" style="width:48px"></label>
+        </div>
+        <h3>Eigene Wörter für dieses Rätsel</h3>
+        <div id="wordList"></div>
+        <div class="row">
+          <input type="text" id="pwText" placeholder="Wort oder Phrase">
+          <input type="number" id="pwScore" value="85" style="width:56px">
+          <button id="pwAdd" class="sm">Hinzufügen</button>
+        </div>
+      </details>
+
+      <details id="secSearch">
+        <summary>Wortsuche &amp; globale Wortliste</summary>
+        <div class="row">
+          <input type="text" id="pattern" placeholder="z.B. T?NN? · *BAUM · [KL]E??">
+          <input type="number" id="searchMin" value="30" style="width:56px" title="Min-Score">
+          <button id="searchBtn" class="sm">Suchen</button>
+        </div>
+        <div id="searchRes" style="max-height:200px;overflow:auto"></div>
+        <h3>Globale Wortliste</h3>
+        <div class="row">
+          <input type="text" id="newWord" placeholder="Wort für alle Rätsel">
+          <input type="number" id="newScore" value="75" style="width:56px">
+          <button id="addBtn" class="sm">Hinzufügen</button>
+          <button id="blockWordBtn" class="sm danger">Sperren</button>
+        </div>
+        <div id="addMsg" class="muted"></div>
+      </details>
+    </div>
+
+    <!-- 2. HINWEISE -->
+    <div class="panel" id="p-clues">
+      <div class="row" style="justify-content:space-between">
+        <b id="clueProgress">0 / 0 Hinweise</b>
+        <div class="row" style="margin:0">
+          <label class="muted"><input type="checkbox" id="onlyOpenClues"> nur offene</label>
+          <button id="nextOpenBtn" class="sm">Nächster offener →</button>
+        </div>
+      </div>
+      <div class="prog-wrap"><div id="clueProgBar" class="prog-bar"></div></div>
+
+      <div class="row" style="margin-bottom:10px;padding:7px 10px;background:#f8fafc;border:1px solid var(--border);border-radius:6px">
+        <span class="muted" style="flex:1">Markdown-Austausch (<code>puzzles/<span class="pname"></span>.clues.md</code>)</span>
+        <button id="mdExport" class="sm">↓ Export</button>
+        <button id="mdImport" class="sm">↑ Import</button>
+      </div>
+      <div class="muted" style="margin-bottom:8px">Tipp: <kbd>Enter</kbd> springt zum nächsten Hinweis und markiert das Wort im Gitter.</div>
+      <div id="clueList"></div>
+    </div>
+
+    <!-- 3. PRÜFEN & EXPORT -->
+    <div class="panel" id="p-export">
+      <div id="checksBox"></div>
+
+      <h3>Rätsel-Info &amp; Widmung</h3>
+      <div class="row"><input type="text" id="title" placeholder="Titel, z.B. „Ladestand“"></div>
+      <div class="row"><input type="text" id="author" placeholder="von …"></div>
+      <div class="row"><textarea id="note" placeholder="Widmung / Einleitung (erscheint unter dem Titel)" style="width:100%;min-height:52px"></textarea></div>
+      <div class="row">
+        <label class="muted">Symmetrie
+          <select id="sym">
+            <option value="rotational">Rotation 180° (NYT)</option>
+            <option value="mirror">Spiegel links/rechts</option>
+            <option value="none">keine</option>
+          </select>
+        </label>
+        <label class="muted"><input type="checkbox" id="themeless"> themenlos</label>
+      </div>
+
+      <details>
+        <summary>Export, Versionen &amp; Datei</summary>
+        <h3>Export</h3>
+        <div class="row">
+          <button id="exportBtn2" class="primary sm">Druck-HTML, Spiel-HTML &amp; .ipuz erzeugen</button>
+        </div>
+        <div id="exportLinks" class="muted" style="margin-top:4px"></div>
+
+        <h3>Versionen (Schnappschüsse)</h3>
+        <div class="row">
+          <input type="text" id="verLabel" placeholder="Beschreibung, z.B. „Vor Hinweis-Feinschliff“">
+          <button id="verSave" class="sm">Speichern</button>
+        </div>
+        <div id="verList"></div>
+
+        <h3>Dateiname &amp; Vorlagen</h3>
+        <div class="row">
+          <label class="muted">Datei:</label>
+          <input type="text" id="name" style="max-width:200px" title="puzzles/NAME.json">
+        </div>
+        <div class="row">
+          <select id="tplSel"><option value="">Gitter-Vorlage laden…</option></select>
+          <input type="text" id="tplName" placeholder="Vorlagen-Name" style="max-width:150px">
+          <button id="tplSave" class="sm">Als Vorlage sichern</button>
+        </div>
+      </details>
+    </div>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ---------- state ----------
+let P = null, curName = '';
+let grid = [], locked = new Set();
+let sel = { r: 0, c: 0, dir: 'A' };
+let analysis = null, slots = [], undoStack = [], blockMode = false, candItems = [];
+let art = { shaded: new Set(), outline: new Set() };
+let variants = [], varIdx = 0;
+
+const api = async (path, body) => {
+  const r = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+  return r.json();
+};
+const rowsStr = () => grid.map(r => r.join(''));
+const H = () => grid.length, W = () => grid[0].length;
+const status = (t) => $('status').innerHTML = t;
+const settings = () => ({ symmetry: $('sym').value, themeless: $('themeless').checked, min_score: +$('minScore').value });
+
+function blankPuzzle(h, w) {
+  return {
+    format: 'xw-puzzle/1', title: '', author: '', note: '',
+    settings: { symmetry: 'rotational', themeless: false, min_score: 35 },
+    rows: Array.from({ length: h }, () => '.'.repeat(w)),
+    locked: [], theme: [{ text: '' }, { text: '' }, { text: '' }],
+    words: [], clues: {}, versions: []
+  };
+}
+
+// ---------- variants ----------
+function setVariants(list) {
+  variants = list || [];
+  varIdx = 0;
+  updateVariantBar();
+}
+function updateVariantBar() {
+  if (variants.length > 1) {
+    $('variantBar').classList.add('show');
+    const v = variants[varIdx];
+    $('varLabel').textContent = `Variante ${varIdx + 1}/${variants.length} (Ø ${v.avg})`;
+  } else {
+    $('variantBar').classList.remove('show');
+  }
+}
+function showVariant(delta) {
+  if (variants.length < 2) return;
+  varIdx = (varIdx + delta + variants.length) % variants.length;
+  snapshot();
+  grid = variants[varIdx].rows.map(r => r.split(''));
+  changed();
+  updateVariantBar();
+}
+$('varPrev').onclick = () => showVariant(-1);
+$('varNext').onclick = () => showVariant(1);
+
+// ---------- persistence ----------
+let saveT = null;
+function puzzleDoc() {
+  P.title = $('title').value; P.author = $('author').value; P.note = $('note').value;
+  P.settings = { ...(P.settings || {}), ...settings() }; P.rows = rowsStr(); P.locked = [...locked];
+  P.art = { ...(P.art || {}), shaded: [...art.shaded], outline: [...art.outline] };
+  return P;
+}
+function dirty() { $('saved').textContent = '…'; clearTimeout(saveT); saveT = setTimeout(saveNow, 900); }
+async function saveNow() {
+  clearTimeout(saveT);
+  if (!P || !curName) return;
+  const r = await api('/api/puzzle', { name: curName, puzzle: puzzleDoc() });
+  if (r.ok) {
+    if (r.updated) P.updated = r.updated;
+    curName = r.name;
+    $('name').value = r.name;
+    $('saved').textContent = 'gespeichert ✓';
+    $('extBanner').classList.remove('show');
+    localStorage.setItem('xw-last', r.name);
+    document.querySelectorAll('.pname').forEach(e => e.textContent = r.name);
+    if (r.words_changed) { scheduleAnalyze(); scheduleCands(); }
+  } else if (r.conflict) {
+    $('saved').textContent = '⚠ Konflikt';
+    $('extBanner').classList.add('show');
+  } else {
+    $('saved').textContent = '⚠ ' + (r.error || 'Fehler');
+  }
+}
+
+async function checkExternalChange() {
+  if (!P || !curName || !P.updated) return;
+  try {
+    const r = await api('/api/puzzle_mtime?name=' + encodeURIComponent(curName));
+    if (r.updated && r.updated > P.updated) $('extBanner').classList.add('show');
+  } catch {}
+}
+window.addEventListener('focus', checkExternalChange);
+$('extReloadBtn').onclick = () => { $('extBanner').classList.remove('show'); openPuzzle(curName); };
+$('extDismissBtn').onclick = () => $('extBanner').classList.remove('show');
+$('reloadBtn').onclick = () => { $('extBanner').classList.remove('show'); openPuzzle(curName); };
+
+function applyPuzzle(p, name) {
+  P = p; curName = name; $('name').value = name;
+  document.querySelectorAll('.pname').forEach(e => e.textContent = name);
+  $('title').value = p.title || ''; $('author').value = p.author || ''; $('note').value = p.note || '';
+  $('sym').value = p.settings.symmetry; $('themeless').checked = !!p.settings.themeless; $('minScore').value = p.settings.min_score;
+  grid = p.rows.map(r => r.split('')); locked = new Set(p.locked || []);
+  art = { shaded: new Set((p.art || {}).shaded || []), outline: new Set((p.art || {}).outline || []) };
+  $('themeRows').value = (p.settings.theme_rows || []).map(x => x + 1).join(',');
+  if (!p.theme || !p.theme.length) p.theme = [{ text: '' }];
+  undoStack = []; setVariants([]);
+  sel = { r: 0, c: 0, dir: 'A' };
+  for (let r = 0; r < grid.length; r++) {
+    const c = grid[r].findIndex(ch => ch !== '#');
+    if (c >= 0) { sel = { r, c, dir: 'A' }; break; }
+  }
+  changed(false); renderTheme(); renderWords(); renderVersions(); renderClues(true);
+  $('saved').textContent = 'geladen';
+  $('extBanner').classList.remove('show');
+  if ($('loadSel').querySelector(`option[value="${CSS.escape(name)}"]`)) $('loadSel').value = name;
+}
+async function openPuzzle(name) {
+  const p = await api('/api/puzzle?name=' + encodeURIComponent(name));
+  if (p.error) { status('⚠ ' + esc(p.error)); return false; }
+  applyPuzzle(p, name); localStorage.setItem('xw-last', name); return true;
+}
+async function refreshLists() {
+  const list = await api('/api/puzzles_info');
+  $('loadSel').innerHTML = list.map(it => {
+    const meta = [it.size, it.total ? `${it.clues_done}/${it.total} Hinw.` : ''].filter(Boolean).join(' · ');
+    return `<option value="${esc(it.name)}">${esc(it.name)}${meta ? ' (' + meta + ')' : ''}</option>`;
+  }).join('');
+  if (curName && $('loadSel').querySelector(`option[value="${CSS.escape(curName)}"]`)) $('loadSel').value = curName;
+  const t = await api('/api/templates');
+  $('tplSel').innerHTML = '<option value="">Gitter-Vorlage laden…</option>' + t.map(n => `<option>${esc(n)}</option>`).join('');
+}
+
+// ---------- undo ----------
+function snapshot() {
+  undoStack.push(JSON.stringify([grid, [...locked], [...art.shaded], [...art.outline]]));
+  if (undoStack.length > 300) undoStack.shift();
+}
+function undo() {
+  if (!undoStack.length) return;
+  const [g, l, sh, ol] = JSON.parse(undoStack.pop());
+  grid = g; locked = new Set(l);
+  if (sh) art = { shaded: new Set(sh), outline: new Set(ol) };
+  changed();
+}
+
+// ---------- slots / numbering ----------
+function computeSlots() {
+  const out = []; let n = 0; const b = (r, c) => grid[r][c] === '#';
+  for (let r = 0; r < H(); r++) for (let c = 0; c < W(); c++) {
+    if (b(r, c)) continue;
+    const a = (c === 0 || b(r, c - 1)) && c + 1 < W() && !b(r, c + 1);
+    const d = (r === 0 || b(r - 1, c)) && r + 1 < H() && !b(r + 1, c);
+    if (!a && !d) continue; n++;
+    if (a) { const cells = []; for (let cc = c; cc < W() && !b(r, cc); cc++) cells.push([r, cc]); out.push({ key: n + 'A', number: n, dir: 'A', cells }); }
+    if (d) { const cells = []; for (let rr = r; rr < H() && !b(rr, c); rr++) cells.push([rr, c]); out.push({ key: n + 'D', number: n, dir: 'D', cells }); }
+  }
+  return out;
+}
+const slotOf = (r, c, dir) => slots.find(s => s.dir === dir && s.cells.some(([a, b]) => a === r && b === c));
+const pattern = (s) => s.cells.map(([r, c]) => grid[r][c]).join('');
+
+// ---------- grid rendering ----------
+function render() {
+  const g = $('gridwrap');
+  const mainEl = document.querySelector('main');
+  const isWide = W() > 24;
+  if (mainEl) mainEl.classList.toggle('wide', isWide);
+  const cellPx = isWide ? Math.max(20, Math.min(28, Math.floor((window.innerWidth - 64) / W()))) : (W() > 17 ? 28 : 34);
+  document.documentElement.style.setProperty('--cell', cellPx + 'px');
+  g.style.gridTemplateColumns = `repeat(${W()}, var(--cell))`;
+  const nums = {}; slots.forEach(s => nums[s.cells[0].join(',')] = s.number);
+  const cur = slotOf(sel.r, sel.c, sel.dir);
+  const inCur = new Set(cur ? cur.cells.map(x => x.join(',')) : []);
+  let html = '';
+  for (let r = 0; r < H(); r++) for (let c = 0; c < W(); c++) {
+    const ch = grid[r][c], k = r + ',' + c;
+    let cls = 'cell';
+    const sh = [];
+    const OC = (P && P.art && P.art.outline_color) || '#1e8449';
+    if (art.outline.has(k)) {
+      const o = (a, b) => art.outline.has(a + ',' + b);
+      if (!o(r - 1, c)) sh.push('inset 0 4px 0 ' + OC); if (!o(r, c + 1)) sh.push('inset -4px 0 0 ' + OC);
+      if (!o(r + 1, c)) sh.push('inset 0 -4px 0 ' + OC); if (!o(r, c - 1)) sh.push('inset 4px 0 0 ' + OC);
+    }
+    if (ch === '#') cls += ' black';
+    else {
+      if (r === sel.r && c === sel.c) cls += ' sel';
+      else if (inCur.has(k)) cls += ' inslot';
+      else if (art.shaded.has(k)) cls += ' shaded';
+      if (locked.has(k)) cls += ' locked';
+      const o = analysis && analysis.options[r] && analysis.options[r][c];
+      if (ch === '.' && o === 0) sh.push('inset 0 0 0 3px #dc2626');
+      else if (ch === '.' && o > 0 && o <= 2) sh.push('inset 0 0 0 2px #d97706');
+    }
+    html += `<div class="${cls}" data-r="${r}" data-c="${c}"${sh.length ? ` style="box-shadow:${sh.join(',')}"` : ''}>${nums[k] && ch !== '#' ? `<span class="num">${nums[k]}</span>` : ''}<span class="ch">${ch === '.' || ch === '#' ? '' : ch}</span></div>`;
+  }
+  g.innerHTML = html;
+  const isLocked = cur && cur.cells.every(([a, b]) => locked.has(a + ',' + b));
+  $('lockBtn').textContent = isLocked ? '🔓 Entsperren' : '🔒 Sperren';
+}
+
+function changed(markDirty = true) {
+  slots = computeSlots();
+  if (sel.r >= H() || sel.c >= W()) sel = { r: 0, c: 0, dir: 'A' };
+  for (const k of [...locked]) {
+    const [r, c] = k.split(',').map(Number);
+    if (!grid[r] || grid[r][c] === '#' || grid[r][c] === '.') locked.delete(k);
+  }
+  analysis = null; render(); scheduleAnalyze(); scheduleCands();
+  updateClueBadge();
+  if ($('p-clues').classList.contains('active')) renderClues(false);
+  if (markDirty && P) dirty();
+}
+
+// ---------- editing ----------
+function symPartners(r, c) {
+  const m = $('sym').value;
+  if (m === 'rotational') return [[H() - 1 - r, W() - 1 - c]];
+  if (m === 'mirror') return [[r, W() - 1 - c]];
+  return [];
+}
+function toggleBlack(r, c) {
+  const targets = [[r, c], ...symPartners(r, c)];
+  if (targets.some(([a, b]) => locked.has(a + ',' + b))) { status('Gesperrtes Feld – erst entsperren.'); return; }
+  snapshot();
+  const makeBlack = grid[r][c] !== '#';
+  for (const [a, b] of targets) grid[a][b] = makeBlack ? '#' : '.';
+  changed();
+}
+function move(dr, dc) {
+  let r = sel.r, c = sel.c;
+  const total = H() * W();
+  for (let step = 0; step < total; step++) {
+    if (dc !== 0) {
+      c += dc;
+      if (c >= W()) { c = 0; r = (r + 1) % H(); }
+      else if (c < 0) { c = W() - 1; r = (r - 1 + H()) % H(); }
+    } else {
+      r += dr;
+      if (r >= H()) { r = 0; c = (c + 1) % W(); }
+      else if (r < 0) { r = H() - 1; c = (c - 1 + W()) % W(); }
+    }
+    if (grid[r][c] !== '#') {
+      sel.r = r; sel.c = c;
+      render(); scheduleCands(); syncClueFocus();
+      return;
+    }
+  }
+}
+function jumpWord(delta) {
+  const ordered = [...slots.filter(s => s.dir === 'A'), ...slots.filter(s => s.dir === 'D')];
+  if (!ordered.length) return;
+  const cur = slotOf(sel.r, sel.c, sel.dir);
+  const idx = cur ? ordered.indexOf(cur) : -1;
+  const next = ordered[(idx + delta + ordered.length) % ordered.length];
+  sel.dir = next.dir;
+  const emptyCell = next.cells.find(([r, c]) => grid[r][c] === '.');
+  [sel.r, sel.c] = emptyCell || next.cells[0];
+  render(); scheduleCands(); syncClueFocus();
+}
+function advance(back) {
+  const s = slotOf(sel.r, sel.c, sel.dir); if (!s) return;
+  const i = s.cells.findIndex(([a, b]) => a === sel.r && b === sel.c) + (back ? -1 : 1);
+  if (i >= 0 && i < s.cells.length) [sel.r, sel.c] = s.cells[i];
+}
+function typeLetter(ch) {
+  if (grid[sel.r][sel.c] === '#') return;
+  snapshot();
+  const map = { 'Ä': 'AE', 'Ö': 'OE', 'Ü': 'UE', 'ß': 'SS' };
+  for (const x of (map[ch] || ch)) {
+    if (!locked.has(sel.r + ',' + sel.c)) grid[sel.r][sel.c] = x;
+    advance(false);
+  }
+  changed();
+}
+document.addEventListener('keydown', (e) => {
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+  if ((e.metaKey || e.ctrlKey) && e.key === 'z') { e.preventDefault(); undo(); return; }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key;
+  if (k === 'ArrowLeft') { e.preventDefault(); sel.dir === 'A' ? move(0, -1) : (sel.dir = 'A', render(), scheduleCands()); }
+  else if (k === 'ArrowRight') { e.preventDefault(); sel.dir === 'A' ? move(0, 1) : (sel.dir = 'A', render(), scheduleCands()); }
+  else if (k === 'ArrowUp') { e.preventDefault(); sel.dir === 'D' ? move(-1, 0) : (sel.dir = 'D', render(), scheduleCands()); }
+  else if (k === 'ArrowDown') { e.preventDefault(); sel.dir === 'D' ? move(1, 0) : (sel.dir = 'D', render(), scheduleCands()); }
+  else if (k === 'Tab') { e.preventDefault(); jumpWord(e.shiftKey ? -1 : 1); }
+  else if (k === ' ') { e.preventDefault(); sel.dir = sel.dir === 'A' ? 'D' : 'A'; render(); scheduleCands(); syncClueFocus(); }
+  else if (k === '.' || k === '#') { e.preventDefault(); toggleBlack(sel.r, sel.c); }
+  else if (k === 'Backspace' || k === 'Delete') {
+    e.preventDefault(); snapshot();
+    if (grid[sel.r][sel.c] === '.' && k === 'Backspace') advance(true);
+    if (grid[sel.r][sel.c] !== '#' && !locked.has(sel.r + ',' + sel.c)) grid[sel.r][sel.c] = '.';
+    changed();
+  }
+  else if (/^[a-zA-ZäöüÄÖÜß]$/.test(k)) { e.preventDefault(); typeLetter(k === 'ß' ? 'ß' : k.toUpperCase()); }
+});
+$('gridwrap').addEventListener('click', (e) => {
+  const el = e.target.closest('.cell'); if (!el) return;
+  const r = +el.dataset.r, c = +el.dataset.c;
+  const am = $('artMode').value;
+  if (am) { snapshot(); const k = r + ',' + c; art[am].has(k) ? art[am].delete(k) : art[am].add(k); render(); dirty(); return; }
+  if (e.shiftKey || blockMode) return toggleBlack(r, c);
+  if (grid[r][c] === '#') return;
+  if (sel.r === r && sel.c === c) sel.dir = sel.dir === 'A' ? 'D' : 'A';
+  else { sel.r = r; sel.c = c; if (!slotOf(r, c, sel.dir)) sel.dir = sel.dir === 'A' ? 'D' : 'A'; }
+  render(); scheduleCands(); syncClueFocus();
+});
+function syncClueFocus() { if ($('p-clues').classList.contains('active')) renderClues(false); }
+
+// ---------- analysis & candidates ----------
+let aT, cT, aSeq = 0, cSeq = 0;
+function scheduleAnalyze() { clearTimeout(aT); aT = setTimeout(doAnalyze, 200); }
+async function doAnalyze() {
+  const seq = ++aSeq;
+  const res = await api('/api/analyze', { rows: rowsStr(), puzzle: curName, ...settings() });
+  if (seq !== aSeq || res.error) return;
+  analysis = res; render(); renderChecks();
+  if ($('p-clues').classList.contains('active')) renderClues(false);
+  const dead = res.options.flat().filter(x => x === 0).length;
+  const errs = res.checks.filter(c => c.level === 'error').length;
+  const warns = res.checks.filter(c => c.level === 'warning' && c.rule !== 'black-squares').length;
+  const cb = $('checkBadge');
+  if (errs) { cb.textContent = `${errs} ✗`; cb.className = 'tab-badge err'; }
+  else if (warns) { cb.textContent = `${warns} !`; cb.className = 'tab-badge warn'; }
+  else { cb.textContent = res.stats.avg_score ? `Ø ${res.stats.avg_score}` : '✓'; cb.className = 'tab-badge ok'; }
+  status((dead ? `⚠ <b>${dead}</b> Totfeld(er). ` : '') +
+         `${res.stats.complete}/${res.stats.total} Wörter` +
+         (res.stats.avg_score ? ` · Ø <b>${res.stats.avg_score}</b>` : '') +
+         (errs ? ` · <a class="link" onclick="showTab('p-export')">${errs} Fehler</a>` : ' · Regeln ✓'));
+}
+function scheduleCands() { clearTimeout(cT); cT = setTimeout(doCands, 120); }
+async function doCands() {
+  const seq = ++cSeq;
+  if (!grid.length || grid[sel.r][sel.c] === '#') return;
+  const res = await api('/api/candidates', { rows: rowsStr(), puzzle: curName, row: sel.r, col: sel.c, dir: sel.dir, min_score: +$('minScore').value });
+  if (seq !== cSeq) return;
+  candItems = res.items || [];
+  $('candHead').textContent = res.key ? `${res.key}  ${res.pattern.replace(/\./g, '·')}` : '–';
+  renderCands();
+}
+function renderCands() {
+  const f = $('candFilter').value.toUpperCase(), only = $('onlyViable').checked;
+  const items = candItems.filter(x => (!only || x.viable) && (!f || x.word.includes(f) || x.display.toUpperCase().includes(f)));
+  $('candList').innerHTML = items.length ? items.map(x =>
+    `<div class="cand ${x.viable ? '' : 'bad'} ${x.dupe ? 'dupe' : ''}" data-w="${x.word}"><span>${x.word} <span class="disp">${x.display.toUpperCase() !== x.word ? esc(x.display) : ''}</span></span><span class="sc">${x.min_cross ?? ''}</span><span class="sc">${x.score}</span></div>`).join('')
+    : '<div class="muted" style="padding:8px 0">Keine Kandidaten. Nutze „Wort ersetzen“ (lokale Reparatur) oder senke Min-Score unter Optionen.</div>';
+}
+$('candList').addEventListener('click', (e) => {
+  const el = e.target.closest('.cand'); if (!el) return;
+  const s = slotOf(sel.r, sel.c, sel.dir); if (!s) return;
+  snapshot(); const w = el.dataset.w;
+  s.cells.forEach(([r, c], i) => { if (!locked.has(r + ',' + c)) grid[r][c] = w[i]; });
+  setVariants([]); changed();
+});
+$('candFilter').oninput = renderCands; $('onlyViable').onchange = renderCands;
+
+// ---------- fill & local replace ----------
+$('fillBtn').onclick = async () => {
+  status('Autofill läuft …'); $('fillBtn').disabled = true;
+  const res = await api('/api/fill', { rows: rowsStr(), puzzle: curName, min_score: +$('minScore').value, time_limit: 15, seed: Math.floor(Math.random() * 1e9) });
+  $('fillBtn').disabled = false;
+  if (res.ok) {
+    snapshot(); grid = res.rows.map(r => r.split(''));
+    setVariants(res.variants || []);
+    changed();
+    status('✓ ' + esc(res.msg));
+  } else {
+    status('✗ ' + esc(res.msg || res.error));
+  }
+};
+
+async function runReplace(block) {
+  const s = slotOf(sel.r, sel.c, sel.dir);
+  if (!s) { status('Erst ein Wort im Gitter auswählen.'); return; }
+  const btn = block ? $('blockReplaceBtn') : $('replaceBtn');
+  status(block ? `Sperre & ersetze ${s.key} …` : `Ersetze ${s.key} lokal …`);
+  btn.disabled = true;
+  const res = await api('/api/replace_word', {
+    rows: rowsStr(), puzzle: curName, locked: [...locked], row: sel.r, col: sel.c, dir: sel.dir,
+    min_score: +$('minScore').value, block, seed: Math.floor(Math.random() * 1e9)
+  });
+  btn.disabled = false;
+  if (res.ok) {
+    snapshot(); grid = res.rows.map(r => r.split(''));
+    setVariants(res.variants || []);
+    changed();
+    status('✓ ' + esc(res.msg));
+  } else {
+    status('✗ ' + esc(res.msg || res.error));
+  }
+}
+$('replaceBtn').onclick = () => runReplace(false);
+$('blockReplaceBtn').onclick = () => runReplace(true);
+
+let armedClear = 0;
+$('clearBtn').onclick = () => {
+  if (Date.now() - armedClear > 3500) {
+    armedClear = Date.now(); $('clearBtn').classList.add('armed'); $('clearBtn').textContent = 'Wirklich leeren?';
+    setTimeout(() => { $('clearBtn').classList.remove('armed'); $('clearBtn').textContent = 'Füllung leeren'; }, 3500);
+    return;
+  }
+  $('clearBtn').classList.remove('armed'); $('clearBtn').textContent = 'Füllung leeren';
+  snapshot(); setVariants([]);
+  grid = grid.map((row, r) => row.map((ch, c) => ch === '#' || locked.has(r + ',' + c) ? ch : '.'));
+  changed();
+};
+
+$('lockBtn').onclick = () => {
+  const s = slotOf(sel.r, sel.c, sel.dir); if (!s) return;
+  snapshot();
+  const keys = s.cells.map(([r, c]) => r + ',' + c);
+  const all = keys.every(k => locked.has(k));
+  if (all) keys.forEach(k => locked.delete(k));
+  else if (s.cells.some(([r, c]) => grid[r][c] === '.')) { status('Nur vollständige Wörter sperren.'); return; }
+  else keys.forEach(k => locked.add(k));
+  changed();
+};
+$('blockBtn').onclick = () => { blockMode = !blockMode; $('blockBtn').classList.toggle('on', blockMode); };
+$('advToggleBtn').onclick = () => {
+  const on = $('advTools').classList.toggle('show');
+  $('advToggleBtn').textContent = on ? 'Optionen ▴' : 'Optionen ▾';
+};
+$('undoBtn').onclick = undo;
+$('artClear').onclick = () => { snapshot(); art = { shaded: new Set(), outline: new Set() }; render(); dirty(); };
+$('artMode').onchange = () => status($('artMode').value ? 'Kunst-Modus aktiv — Klick auf Felder schaltet um. Danach wieder auf „Kunst: aus“.' : '');
+['minScore', 'themeless', 'sym'].forEach(id => $(id).onchange = () => { scheduleAnalyze(); scheduleCands(); dirty(); });
+['title', 'author', 'note'].forEach(id => $(id).oninput = dirty);
+
+// ---------- theme ----------
+function renderTheme() {
+  $('themeList').innerHTML = P.theme.map((t, i) =>
+    `<div class="row"><input type="text" data-i="${i}" class="themeIn" value="${esc(t.text)}" placeholder="z.B. Volldampf"><span class="muted" style="width:120px">${t.entry ? esc(t.entry) + ' (' + t.entry.length + ')' : ''}</span><button class="sm ghost" data-del="${i}">✕</button></div>`).join('');
+}
+$('themeList').addEventListener('input', (e) => { const i = e.target.dataset.i; if (i === undefined) return; P.theme[i] = { text: e.target.value }; dirty(); });
+$('themeList').addEventListener('click', (e) => { const i = e.target.dataset.del; if (i === undefined) return; P.theme.splice(+i, 1); renderTheme(); dirty(); });
+$('themeAdd').onclick = () => { P.theme.push({ text: '' }); renderTheme(); };
+const themeRows = () => $('themeRows').value.split(/[ ,;]+/).filter(Boolean).map(x => +x - 1);
+$('themeRows').onchange = () => { P.settings.theme_rows = themeRows(); dirty(); };
+async function checkTheme() {
+  const p = await api('/api/theme_plan', { size: W(), theme: P.theme.filter(t => t.text.trim()), rows: themeRows() });
+  P.theme = P.theme.map(t => { const it = p.items.find(x => x.text === t.text); return it ? { text: t.text, entry: it.entry } : t; });
+  renderTheme();
+  let h = p.messages.map(m => `<div class="check warning">${esc(m)}</div>`).join('');
+  if (p.placement) h += `<div class="check info">✓ ` + p.placement.map(x => `${esc(x.entry)} (Zeile ${x.row + 1})`).join(', ') + '</div>';
+  $('themePlan').innerHTML = h; dirty();
+  return p;
+}
+$('themeCheck').onclick = checkTheme;
+let armedPlace = 0;
+$('themePlace').onclick = async () => {
+  const p = await checkTheme(); if (!p.placement) return;
+  const hasContent = grid.some(r => r.some(c => c !== '.'));
+  if (hasContent && Date.now() - armedPlace > 4000) {
+    armedPlace = Date.now(); $('themePlace').classList.add('armed'); $('themePlace').textContent = 'Gitter wird geleert – nochmal klicken';
+    setTimeout(() => { $('themePlace').classList.remove('armed'); $('themePlace').textContent = 'Themenwörter ins leere Gitter setzen'; }, 4000);
+    return;
+  }
+  $('themePlace').classList.remove('armed'); $('themePlace').textContent = 'Themenwörter ins leere Gitter setzen';
+  snapshot(); setVariants([]);
+  grid = Array.from({ length: H() }, () => Array(W()).fill('.')); locked = new Set();
+  for (const e of p.placement) {
+    for (let i = 0; i < e.entry.length; i++) { const r = e.dir === 'A' ? e.row : e.row + i, c = e.dir === 'A' ? e.col + i : e.col; grid[r][c] = e.entry[i]; locked.add(r + ',' + c); }
+    const L = e.entry.length;
+    for (const [r, c] of e.dir === 'A' ? [[e.row, e.col - 1], [e.row, e.col + L]] : [[e.row - 1, e.col], [e.row + L, e.col]])
+      if (r >= 0 && c >= 0 && r < H() && c < W()) { grid[r][c] = '#'; for (const [a, b] of symPartners(r, c)) grid[a][b] = '#'; }
+  }
+  changed(); status('Themenwörter gesetzt und gesperrt.');
+};
+$('genBtn').onclick = async () => {
+  const entries = [];
+  for (const s of slots) if (s.cells.every(([r, c]) => locked.has(r + ',' + c))) entries.push({ row: s.cells[0][0], col: s.cells[0][1], dir: s.dir, entry: pattern(s) });
+  status(`Suche Muster … (${entries.length} gesperrte Wörter)`); $('genBtn').disabled = true;
+  const res = await api('/api/generate', { size: W(), puzzle: curName, entries, seconds: 20, max_run: +$('maxRun').value, min_score: +$('minScore').value });
+  $('genBtn').disabled = false;
+  if (!res.ok) { status('✗ ' + esc(res.msg || res.error)); return; }
+  snapshot(); setVariants([]); grid = res.rows.map(r => r.split('')); changed(); status('✓ ' + esc(res.msg));
+};
+function renderWords() {
+  $('wordList').innerHTML = (P.words || []).map((w, i) => `<div class="row"><span style="flex:1">${esc(w.text)}</span><span class="sc">${w.score}</span><button class="sm ghost" data-wdel="${i}">✕</button></div>`).join('') || '<div class="muted">– noch keine –</div>';
+}
+$('wordList').addEventListener('click', (e) => { const i = e.target.dataset.wdel; if (i === undefined) return; P.words.splice(+i, 1); renderWords(); saveNow(); });
+$('pwAdd').onclick = () => { const t = $('pwText').value.trim(); if (!t) return; P.words.push({ text: t, score: +$('pwScore').value }); $('pwText').value = ''; renderWords(); saveNow(); };
+$('pwText').addEventListener('keydown', e => { if (e.key === 'Enter') $('pwAdd').click(); });
+
+// ---------- checks ----------
+function renderChecks() {
+  if (!analysis) return;
+  const st = analysis.stats;
+  let h = '<h3>Regeln &amp; Qualität</h3>' + analysis.checks.map(c => `<div class="check ${c.level}">${c.level === 'error' ? '✗' : c.level === 'warning' ? '!' : 'ℹ'} ${esc(c.msg)}</div>`).join('');
+  if (!analysis.checks.some(c => c.level === 'error')) h += '<div class="check info">✓ Keine Regelverstöße.</div>';
+  h += `<div style="margin:8px 0 4px">${st.complete}/${st.total} Wörter fertig` + (st.avg_score ? ` · Ø Score <b>${st.avg_score}</b>` : '') + '</div>';
+  if (st.weakest && st.weakest.length) {
+    h += `<div class="muted">Schwächste Einträge (Klick springt hin):</div>` + st.weakest.map(([s, w, k]) =>
+      `<div class="cand" data-key="${k}"><span>${k} ${w}</span><span></span><span class="sc">${s}</span></div>`).join('');
+  }
+  if (st.not_in_list && st.not_in_list.length) h += `<div class="muted" style="margin-top:6px">Nicht in Wortliste: ${st.not_in_list.map(([p, k]) => k + ' ' + p).join(', ')}</div>`;
+  $('checksBox').innerHTML = h;
+}
+$('checksBox').addEventListener('click', (e) => { const el = e.target.closest('[data-key]'); if (!el) return; jumpTo(el.dataset.key); });
+function jumpTo(key) { const s = slots.find(x => x.key === key); if (!s) return; [sel.r, sel.c] = s.cells[0]; sel.dir = s.dir; render(); scheduleCands(); }
+
+// ---------- clues ----------
+function updateClueBadge() {
+  if (!P) return;
+  const done = slots.filter(s => (P.clues[s.key] || {}).text?.trim()).length;
+  const b = $('clueBadge');
+  b.textContent = `${done}/${slots.length}`;
+  b.className = 'tab-badge ' + (slots.length && done === slots.length ? 'ok' : '');
+}
+function renderClues(force) {
+  if (!P) return;
+  const panel = $('clueList');
+  if (!force && panel.contains(document.activeElement)) return;
+  const cur = slotOf(sel.r, sel.c, sel.dir);
+  const onlyOpen = $('onlyOpenClues').checked;
+  const themeEntries = new Set((P.theme || []).map(t => t.entry).filter(Boolean));
+  let done = 0;
+  slots.forEach(s => { if ((P.clues[s.key] || {}).text?.trim()) done++; });
+  $('clueProgress').textContent = `${done} / ${slots.length} Hinweise geschrieben`;
+  $('clueProgBar').style.width = (slots.length ? Math.round(100 * done / slots.length) : 0) + '%';
+  updateClueBadge();
+
+  const sect = (dir, title) => {
+    const items = slots.filter(s => s.dir === dir && (!onlyOpen || !(P.clues[s.key] || {}).text?.trim()));
+    if (!items.length) return '';
+    return `<h3>${title} (${items.length})</h3>` + items.map(s => {
+      const pat = pattern(s), c = P.clues[s.key] || {}, info = analysis && analysis.slots.find(x => x.key === s.key);
+      const disp = info && info.display && info.display.toUpperCase() !== pat ? ` (${esc(info.display)})` : '';
+      const isTheme = themeEntries.has(pat);
+      const stale = c.text && c.answer && c.answer !== pat ? `<div class="warn">⚠ geschrieben für ${esc(c.answer)}</div>` : '';
+      return `<div class="clue ${cur && cur.key === s.key ? 'cur' : ''}" data-ckey="${s.key}">
+        <div class="k">${s.number}${dir}</div>
+        <div>
+          <div class="ans"><span>${pat.replace(/\./g, '·')}${disp}</span>${isTheme ? '<span class="badge-theme">THEMA</span>' : ''}</div>
+          <textarea data-key="${s.key}" rows="1" placeholder="Hinweis eingeben…">${esc(c.text || '')}</textarea>
+          ${stale}
+        </div>
+      </div>`;
+    }).join('');
+  };
+  panel.innerHTML = sect('A', 'Waagerecht') + sect('D', 'Senkrecht') || '<div class="check info">✓ Alle Hinweise sind ausgefüllt!</div>';
+  const curEl = panel.querySelector('.clue.cur');
+  if (curEl && !force) curEl.scrollIntoView({ block: 'nearest' });
+}
+$('onlyOpenClues').onchange = () => renderClues(true);
+$('nextOpenBtn').onclick = () => {
+  const s = slots.find(x => !(P.clues[x.key] || {}).text?.trim());
+  if (!s) { status('✓ Alle Hinweise sind ausgefüllt!'); return; }
+  jumpTo(s.key);
+  const ta = $('clueList').querySelector(`textarea[data-key="${s.key}"]`);
+  if (ta) { ta.focus(); ta.scrollIntoView({ block: 'center' }); }
+};
+$('clueList').addEventListener('input', (e) => {
+  const k = e.target.dataset.key; if (!k) return;
+  const s = slots.find(x => x.key === k);
+  P.clues[k] = { text: e.target.value, answer: s ? pattern(s) : '' };
+  updateClueBadge();
+  const done = slots.filter(x => (P.clues[x.key] || {}).text?.trim()).length;
+  $('clueProgress').textContent = `${done} / ${slots.length} Hinweise geschrieben`;
+  $('clueProgBar').style.width = (slots.length ? Math.round(100 * done / slots.length) : 0) + '%';
+  dirty();
+});
+$('clueList').addEventListener('focusin', (e) => {
+  const k = e.target.dataset.key; if (!k) return;
+  const s = slots.find(x => x.key === k); if (!s) return;
+  [sel.r, sel.c] = s.cells[0]; sel.dir = s.dir; render();
+  $('clueList').querySelectorAll('.clue.cur').forEach(el => el.classList.remove('cur'));
+  e.target.closest('.clue')?.classList.add('cur');
+});
+$('clueList').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey && e.target.tagName === 'TEXTAREA') {
+    e.preventDefault();
+    const tas = [...$('clueList').querySelectorAll('textarea')];
+    const idx = tas.indexOf(e.target);
+    if (idx >= 0 && idx + 1 < tas.length) { tas[idx + 1].focus(); tas[idx + 1].scrollIntoView({ block: 'nearest' }); }
+  }
+});
+$('mdExport').onclick = async () => { await saveNow(); const r = await api('/api/clues_export', { name: curName, puzzle: puzzleDoc() }); status(r.ok ? 'Exportiert: ' + esc(r.path) : esc(r.error)); };
+$('mdImport').onclick = async () => { const r = await api('/api/clues_import', { name: curName, puzzle: puzzleDoc() }); if (!r.ok) { status('⚠ ' + esc(r.error)); return; } P.clues = r.clues; renderClues(true); dirty(); status('✓ Hinweise importiert.'); };
+
+// ---------- versions ----------
+function renderVersions() {
+  $('verList').innerHTML = (P.versions || []).map((v, i) => `<div class="ver"><span class="lbl"><b>${esc(v.label || 'ohne Titel')}</b> <span class="muted">${esc(v.time)}</span></span><button class="sm" data-vload="${i}">Laden</button><button class="sm ghost" data-vdel="${i}">✕</button></div>`).reverse().join('') || '<div class="muted">– noch keine –</div>';
+}
+$('verSave').onclick = () => {
+  P.versions.push({ label: $('verLabel').value || 'Version ' + (P.versions.length + 1), time: new Date().toLocaleString('de-DE'), rows: rowsStr(), locked: [...locked], clues: JSON.parse(JSON.stringify(P.clues)) });
+  $('verLabel').value = ''; renderVersions(); saveNow();
+};
+$('verList').addEventListener('click', (e) => {
+  const li = e.target.dataset.vload, di = e.target.dataset.vdel;
+  if (li !== undefined) {
+    const v = P.versions[+li]; snapshot(); setVariants([]);
+    grid = v.rows.map(r => r.split('')); locked = new Set(v.locked || []); P.clues = JSON.parse(JSON.stringify(v.clues || {}));
+    changed(); renderClues(true); status('Version „' + esc(v.label) + '“ geladen.');
+  }
+  if (di !== undefined) { P.versions.splice(+di, 1); renderVersions(); saveNow(); }
+});
+
+// ---------- search / global words ----------
+$('searchBtn').onclick = async () => {
+  const res = await api(`/api/match?pattern=${encodeURIComponent($('pattern').value)}&min=${$('searchMin').value}&limit=300&puzzle=${encodeURIComponent(curName || '')}`);
+  $('searchRes').innerHTML = `<div class="muted">${res.length} Treffer</div>` + res.map(x => `<div class="cand"><span>${x.word} <span class="disp">${x.display.toUpperCase() !== x.word ? esc(x.display) : ''}</span></span><span></span><span class="sc">${x.score}</span></div>`).join('');
+};
+$('pattern').addEventListener('keydown', e => { if (e.key === 'Enter') $('searchBtn').click(); });
+$('addBtn').onclick = async () => { const r = await api('/api/addword', { word: $('newWord').value, score: +$('newScore').value }); $('addMsg').textContent = r.msg; if (r.ok) { $('newWord').value = ''; scheduleAnalyze(); scheduleCands(); } };
+$('blockWordBtn').onclick = async () => { const r = await api('/api/block', { word: $('newWord').value }); $('addMsg').textContent = r.msg || ''; if (r.ok) { $('newWord').value = ''; scheduleAnalyze(); scheduleCands(); } };
+
+// ---------- navigation / projects / export ----------
+function showTab(id) {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('active', x.dataset.tab === id));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === id));
+  if (id === 'p-clues') renderClues(true);
+  if (id === 'p-export') renderChecks();
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+
+$('loadSel').onchange = async () => { const n = $('loadSel').value; if (!n || n === curName) return; await saveNow(); await openPuzzle(n); };
+$('name').onchange = () => { curName = $('name').value.trim() || curName; saveNow().then(refreshLists); };
+$('toggleNewBtn').onclick = () => { $('newBar').classList.toggle('show'); if ($('newBar').classList.contains('show')) $('newName').focus(); };
+$('cancelNewBtn').onclick = () => $('newBar').classList.remove('show');
+$('newBtn').onclick = async () => {
+  const n = $('newName').value.trim(); if (!n) { $('newName').focus(); return; }
+  if (P) await saveNow();
+  applyPuzzle(blankPuzzle(+$('rowsN').value, +$('colsN').value), n);
+  await saveNow(); await refreshLists();
+  $('newName').value = ''; $('newBar').classList.remove('show');
+  $('secTheme').open = true; showTab('p-grid');
+};
+$('tplSel').onchange = async () => {
+  const n = $('tplSel').value; if (!n) return;
+  const t = await api('/api/template?name=' + encodeURIComponent(n));
+  snapshot(); setVariants([]); grid = t.rows.map(r => r.split('')); locked = new Set(); changed(); $('tplSel').value = '';
+  status('Vorlage „' + esc(n) + '“ geladen.');
+};
+$('tplSave').onclick = async () => { const r = await api('/api/template_save', { name: $('tplName').value || curName, rows: rowsStr() }); status('Vorlage gespeichert: templates/' + esc(r.name) + '.txt'); refreshLists(); };
+
+async function doExport() {
+  await saveNow();
+  const r = await api('/api/export', { name: curName, puzzle: puzzleDoc() });
+  if (!r.ok) { status('⚠ ' + esc(r.error)); return; }
+  const links = `<a class="link" href="${r.print}" target="_blank">Druckversion (PDF)</a> · <a class="link" href="${r.play}" target="_blank">Spielversion testen</a>`;
+  $('exportLinks').innerHTML = '✓ ' + links;
+  status('Exportiert: ' + links);
+}
+$('exportBtn').onclick = doExport;
+$('exportBtn2').onclick = doExport;
+
+// ---------- start ----------
+(async () => {
+  await refreshLists();
+  const last = localStorage.getItem('xw-last');
+  if (!(last && await openPuzzle(last))) {
+    const first = $('loadSel').options[0]?.value;
+    if (first) await openPuzzle(first);
+    else { applyPuzzle(blankPuzzle(15, 15), 'weihnachten'); await saveNow(); await refreshLists(); }
+  }
+})();
+</script>
+</body>
+</html>

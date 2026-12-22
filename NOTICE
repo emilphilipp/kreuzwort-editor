@@ -1,0 +1,15 @@
+Kreuzwort-Editor
+Copyright 2026 Kreuzwort-Editor contributors
+
+The code is MIT licensed. Data files have their own licenses, see REUSE.toml.
+
+data/wordlist_de.txt, data/custom/zz_formen.txt, data/custom/zz_quality.txt
+  CC BY-SA 4.0. Word forms and frequencies come from wordfreq by Robyn Speer
+  (https://github.com/rspeer/wordfreq, data CC BY-SA 4.0). Changes: converted to
+  grid spelling, scored 0-100, checked against a spelling dictionary, reweighted.
+
+data/hunspell/
+  igerman98, Copyright (C) 1998-2016 Bjoern Jacke, GPL-2.0-only OR GPL-3.0-only,
+  unmodified. Used as a separate data file for two things: to check whether a word
+  form is valid, and to recognise inflected forms. No words are copied from it into
+  the word lists.

@@ -1,0 +1,30 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}body{width:1116px;height:612px;background:#fff;color:#1c1b19;font-family:"Avenir Next","Helvetica Neue",Arial,sans-serif;display:flex}
+#g{margin:26px 0 0 30px;display:grid;gap:2px;background:#1c1b19;border:2px solid #1c1b19;height:max-content}
+.c{width:48px;height:48px;background:#fff;display:flex;align-items:center;justify-content:center;font:700 27px "Avenir Next",Arial;position:relative}
+.c.b{background:#1c1b19}.c .n{font:600 15px "Avenir Next",Arial;color:#57524a}.c.f{color:#a59c8b}
+.c.hl{box-shadow:inset 0 0 0 4px #c8371f}.c.bad{background:#c8371f!important;color:#fff}.c.bad .n{color:#fff}
+#s{flex:1;padding:26px 30px 0 36px}
+h2{font:700 15px "Avenir Next",Arial;color:#8a8375;margin-bottom:6px}
+#slot{font:700 30px Menlo,monospace;letter-spacing:.06em;height:42px}#cnt{font-size:19px;font-weight:600;height:30px;margin-bottom:12px}
+.w{display:flex;justify-content:space-between;font:600 19px Menlo,monospace;padding:5px 10px;border-bottom:1px solid #e6dfd2;height:35px}
+.w.on{background:#1c1b19;color:#fff}.w.x{color:#c8371f;text-decoration:line-through}
+#list{height:220px}
+.st{display:flex;gap:34px;margin-top:22px}.st b{display:block;font:700 34px Georgia,serif}.st span{font-size:15px;color:#57524a;font-weight:600}
+#leg{margin-top:26px;font-size:15px;font-weight:600;color:#57524a;display:flex;align-items:center;gap:8px}#leg i{width:26px;height:18px;border:1px solid #1c1b19}
+</style></head><body><div id="g"></div><div id="s"><div id="now"><h2>Aktuelles Wort</h2><div id="slot"></div><div id="cnt"></div>
+<h2>Kandidaten (Score)</h2><div id="list"></div></div>
+<div class="st"><div><b id="p"></b><span>Wörter gesetzt</span></div><div><b id="u"></b><span>Mal zurückgenommen</span></div></div>
+<div id="leg">Mögliche Buchstaben: viele <i style="background:#fff"></i><i style="background:#fdeecb"></i><i style="background:#f9d489"></i><i style="background:#f2a94e"></i> wenige</div></div>
+<script>
+const col=n=>n>=16?'#fff':n>=8?'#fdeecb':n>=3?'#f9d489':'#f2a94e';
+function show(s){const g=document.getElementById('g');g.style.gridTemplateColumns=`repeat(${s.cells[0].length},48px)`;
+ document.getElementById('now').style.visibility=s.slot?'visible':'hidden';const hl=new Set(s.hl.map(String)),bad=new Set(s.bad.map(String));
+ g.innerHTML=s.cells.map((row,r)=>row.map((c,k)=>{if(c==='#')return'<div class="c b"></div>';
+  const id=r+','+k,cl='c'+(hl.has(id)?' hl':'')+(bad.has(id)?' bad':'');
+  if(c.set)return`<div class="${cl}">${c.ch}</div>`;
+  if(c.n===1)return`<div class="${cl} f">${c.ch}</div>`;
+  return`<div class="${cl}" style="background:${col(c.n)}"><span class="n">${c.n}</span></div>`}).join('')).join('');
+ for(const k of['slot','cnt','p','u'])document.getElementById(k).textContent=s[k];
+ document.getElementById('list').innerHTML=s.list.map(([w,q,cls])=>`<div class="w ${cls}"><span>${w}</span><span>${q}</span></div>`).join('')}
+</script></body></html>

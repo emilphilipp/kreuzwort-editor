@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+dist/
+.pytest_cache/
+.ruff_cache/
+# your own content stays local
+puzzles/
+exports/
+data/my_blocklist.txt
+data/gruppen.txt
+data/custom/*
+!data/custom/zz_formen.txt
+!data/custom/zz_quality.txt
