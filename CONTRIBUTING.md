@@ -20,7 +20,7 @@ uv run python -m xw.rescore
 uv run python tools/build_offensive.py
 ```
 
-**Anstößige Wörter.** Die Regeln stehen in `tools/build_offensive.py`. Gesperrt wird, was niemand ungefragt in einem Geschenkrätsel finden möchte. Von Hand eintippen lässt sich jedes Wort.
+**Anstößige Wörter.** Die Regeln stehen in `tools/build_offensive.py`. Gesperrt wird, was niemand ungefragt in einem Rätsel finden möchte. Von Hand eintippen lässt sich jedes Wort.
 
 **GIFs.** Siehe `tools/gif/README.md`.
 
