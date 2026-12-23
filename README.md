@@ -1,6 +1,6 @@
 # Kreuzwort-Editor
 
-**Deutsche Kreuzworträtsel selbst bauen, ausdrucken oder als Webseite verschicken.** Ein Editor im Browser, der das Gitter prüft, es automatisch mit Wörtern füllt und am Ende eine Druckseite und eine spielbare HTML-Datei erzeugt. Alles läuft lokal auf deinem Rechner, ohne Konto und ohne Cloud.
+**Deutsche Kreuzworträtsel lokal im Browser bauen, drucken oder als HTML-Seite teilen.** Ohne Konto, ohne Cloud.
 
 *English summary [below](#english).*
 
@@ -8,13 +8,11 @@
 
 ## Warum es das gibt
 
-Die meisten Werkzeuge zum Rätselbauen sind auf Englisch gedacht. Im Deutschen kommen Umlaute und viele gebeugte Wortformen dazu („trinkenden“, „gehabten“), die ein Rätsel schnell unschön machen.
-
-Der Kreuzwort-Editor bringt deshalb eine eigene Wortliste mit: rund 290.000 deutsche Wortformen, jede mit einer Bewertung von 0 bis 100. Gängige Wörter stehen vorn, sperrige Beugungen hinten, rund 900 anstößige Wörter sind gesperrt. Darauf sitzt ein Solver, der das Gitter um deine Themenwörter herum füllt. Du kümmerst dich um die Hinweise.
+Fast alle Kreuzworträtsel-Editoren sind für Englisch gebaut und scheitern im Deutschen an Umlauten und Beugungen („trinkenden“, „gehabten“). Kreuzwort-Editor bringt deshalb eine eigene, von 0 bis 100 bewertete Liste aus rund 290.000 deutschen Wortformen mit: gängige Wörter vorn, sperrige Beugungen hinten, rund 900 anstößige Wörter gesperrt. Ein schneller Solver füllt das Gitter um deine Themenwörter herum, du schreibst die Hinweise.
 
 ## Loslegen
 
-Du brauchst [uv](https://docs.astral.sh/uv/) und Python 3.12 oder neuer.
+Du brauchst [uv](https://docs.astral.sh/uv/) und Python 3.12+.
 
 ```bash
 git clone https://github.com/emilphilipp/kreuzwort-editor.git
@@ -22,79 +20,71 @@ cd kreuzwort-editor
 uv run xw serve
 ```
 
-Der Editor öffnet sich unter `http://localhost:8765`. Mit einem C-Compiler (`cc`, `clang` oder `gcc`) füllt er deutlich schneller, ohne geht es auch.
+Der Editor öffnet sich unter `http://localhost:8765`. Mit einem C-Compiler (`cc`, `clang` oder `gcc`) läuft der Autofill deutlich schneller; ohne geht es auch.
 
 ## Was es kann
 
-- **Regeln wie bei der New York Times:** symmetrisches Gitter, mindestens drei Buchstaben, jedes Feld gekreuzt, keine doppelten Wörter.
-- **Autofill:** füllt das Gitter um gesetzte Wörter herum und bietet bis zu fünf Varianten zur Auswahl.
-- **Muster-Generator:** erzeugt ein passendes Schwarzfeld-Muster für deine Themenwörter oder liefert fertige Vorlagen (11×11 bis 15×15).
-- **Umlaute:** Ä wird AE, ß wird SS. Die richtige Schreibweise bleibt für die Hinweise erhalten.
-- **Hinweise:** direkt im Editor schreiben oder als Textdatei herausziehen, bearbeiten und wieder einlesen.
-- **Export:** Druckseite, Spielseite und `.ipuz`, siehe unten.
+- **NYT-Regeln:** symmetrisches Gitter, mindestens 3 Buchstaben, jedes Feld gekreuzt, keine doppelten Wörter.
+- **Autofill mit Varianten:** füllt das Gitter um gesperrte Wörter herum und bietet bis zu 5 Vorschläge an.
+- **Vorlagen & Umlaute:** fertige Gittervorlagen (11×11 bis 15×15); Ä/Ö/Ü/ß werden im Gitter zu AE/OE/UE/SS, bleiben aber in den Hinweisen richtig geschrieben.
+- **Hinweise:** direkt im Editor schreiben oder als Markdown-Datei exportieren, bearbeiten und wieder einlesen.
 
-## Veröffentlichen und verschicken
+## Exportieren, drucken und teilen
 
-Ein Klick auf **Exportieren** (oder `uv run xw export puzzles/NAME.json`) schreibt drei Dateien in den Ordner `exports/`:
+Ein Klick auf **Exportieren** (oder `uv run xw export puzzles/NAME.json`) erzeugt drei Dateien in `exports/`:
 
-| Datei | Wofür |
+| Datei | Zweck |
 |---|---|
-| `NAME_spielen.html` | Das Rätsel zum Online-Lösen. Eine einzige Datei ohne Server, ohne Internet, mit Tastatur- und Touch-Bedienung. Der Fortschritt bleibt im Browser gespeichert. |
-| `NAME.html` | Druckseite für A4: Rätsel mit Hinweisen, die Lösung auf einer eigenen Seite. Im Browser **Drucken** wählen, oder **Als PDF sichern**. |
-| `NAME.ipuz` | Offenes Austauschformat, das viele Rätsel-Apps lesen. |
+| `NAME_spielen.html` | Spielbare Einzeldatei für Browser & Handy (Tastatur und Touch), speichert den Fortschritt lokal im Browser. |
+| `NAME.html` | A4-Drucklayout mit Rätsel, Hinweisen und Lösung auf einer eigenen Seite — im Browser drucken oder als PDF sichern. |
+| `NAME.ipuz` | Offenes Austauschformat für gängige Rätsel-Apps. |
 
-**Verschicken.** Die Spielseite lässt sich als Anhang mailen oder per Messenger senden. Am Handy ist ein Link meist bequemer als eine Datei.
+- **Direkt verschicken:** `NAME_spielen.html` als Anhang per Mail oder Messenger senden.
+- **Als Link veröffentlichen:** `NAME_spielen.html` bei GitHub Pages, Netlify oder Cloudflare Pages hochladen — es wird kein Backend benötigt.
+- **QR-Code auf dem Ausdruck:** In `puzzles/NAME.json` `"play_url": "https://..."` eintragen und neu exportieren; dann druckt `NAME.html` neben dem Titel einen QR-Code zur Online-Version mit.
 
-**Als Link veröffentlichen.** Lade `NAME_spielen.html` bei einem Hoster für statische Seiten hoch, zum Beispiel GitHub Pages, Netlify oder Cloudflare Pages, und teile die Adresse. Es muss nichts weiter laufen.
-
-**QR-Code auf dem Ausdruck.** Trägst du in der Rätsel-Datei `puzzles/NAME.json` die Adresse als `"play_url": "https://..."` ein und exportierst mit `uv run xw export puzzles/NAME.json`, erscheint neben dem Titel ein QR-Code. Wer das Papier in der Hand hat, kann das Rätsel dann auch am Handy lösen.
-
-Zum Ausprobieren: `uv run xw export examples/mini_7x7.json` und `exports/mini_7x7_spielen.html` öffnen.
+Zum Ausprobieren: `uv run xw export examples/mini_7x7.json` und `exports/mini_7x7_spielen.html` im Browser öffnen.
 
 ![Die Spielseite am Rechner und auf dem Handy](docs/media/spielen.gif)
 
-> Die Lösung steckt in der Spielseite nur verschleiert, nicht verschlüsselt. Wer in den Quelltext schaut, findet sie.
+> Hinweis: Die Lösung liegt in `NAME_spielen.html` nur verschleiert, nicht verschlüsselt — im Quelltext ist sie lesbar.
 
 ## So arbeitet der Autofill
 
 ![Der Solver setzt Wörter ein, rechnet die Folgen durch und nimmt Sackgassen zurück](docs/media/autofill.gif)
 
-Der Solver nimmt immer den Platz mit den wenigsten möglichen Wörtern, setzt eines ein und streicht überall, was dadurch unmöglich wird. Bleibt irgendwo nichts übrig, geht er einen Schritt zurück. Das GIF zeigt einen echten Lauf in Zeitlupe.
+Der Solver wählt jeweils das Feld mit den wenigsten Kandidaten, setzt ein Wort ein und streicht alle Kreuzungen, die dadurch unmöglich werden. Läuft ein Zweig leer, geht er zurück. Das GIF zeigt einen echten Lauf in Zeitlupe.
 
 ## Eigene Wörter
 
 | Datei | Zweck |
 |---|---|
-| `data/custom/my_words.txt` | eigene Wörter, z.B. `Oma Gerda;85` (Wort;Bewertung) |
-| `data/custom/thema_NAME.txt` | Fachwörter, nur aktiv in Rätseln mit NAME im Dateinamen |
-| `data/my_blocklist.txt` | Wörter, die du nie sehen willst |
-| `data/gruppen.txt` | je Zeile Wörter, von denen höchstens eines im Rätsel stehen soll, z.B. `HALLO SERVUS MOIN` |
+| `data/custom/my_words.txt` | eigene Wörter, z.B. `Spätkauf;85` (`Wort;Score`) |
+| `data/custom/thema_NAME.txt` | Fachwörter, aktiv für Rätsel mit `NAME` im Dateinamen |
+| `data/my_blocklist.txt` | Wörter, die nie vorgeschlagen werden |
+| `data/gruppen.txt` | je Zeile Wörter, von denen höchstens eines vorkommen darf (z.B. `HALLO SERVUS MOIN`) |
 
-Diese Dateien bleiben auf deinem Rechner, Git ignoriert sie. Die Kommandozeile zeigt `uv run xw --help`.
+Diese Dateien ignoriert Git, sie bleiben lokal. Alle CLI-Befehle zeigt `uv run xw --help`.
 
 ## Bekannte Grenzen
 
-- Das automatische Erzeugen von Mustern rund um mehrere Themenwörter findet oft nichts. Vorlagen oder Handarbeit sind zuverlässiger.
-- Die Häufigkeiten der Wortliste enden 2021. Neuere Wörter fehlen.
-- Der Editor ist für einen Menschen an einem Rechner gebaut und hat keine Anmeldung. Stell ihn nicht ins Netz, siehe [SECURITY.md](SECURITY.md).
+- Das automatische Erzeugen neuer Schwarzfeld-Muster rund um mehrere Themenwörter findet oft nichts — Vorlagen oder Handarbeit sind zuverlässiger.
+- Die Worthäufigkeiten stammen von 2021; neuere Begriffe fehlen.
+- Der Editor ist ein lokales Einzelplatz-Tool ohne Login — nicht ins Netz stellen ([SECURITY.md](SECURITY.md)).
 - Die Oberfläche ist deutsch.
 
-## Mitmachen
+## Mitmachen & Lizenzen
 
-Fehlt ein Wort oder stört eines? Dafür gibt es eine [Issue-Vorlage](../../issues/new/choose). Code, Issues und Pull Requests sind auf Deutsch oder Englisch willkommen, Details in [CONTRIBUTING.md](CONTRIBUTING.md).
+Fehlt ein Wort oder stört eines? Nutze die [Issue-Vorlage](https://github.com/emilphilipp/kreuzwort-editor/issues/new/choose). Code, Issues und PRs sind auf Deutsch oder Englisch willkommen ([CONTRIBUTING.md](CONTRIBUTING.md)).
 
-## Lizenzen
-
-Der Code steht unter MIT. Die Daten haben eigene Lizenzen:
+Der Code steht unter **MIT**, die Daten unter eigenen Lizenzen (Details in [NOTICE](NOTICE) und [REUSE.toml](REUSE.toml)):
 
 | Teil | Lizenz |
 |---|---|
-| Wortliste und daraus erzeugte Listen | CC BY-SA 4.0, auf Basis von [wordfreq](https://github.com/rspeer/wordfreq) von Robyn Speer |
-| Rechtschreibwörterbuch `data/hunspell` | GPL-2.0 oder GPL-3.0, igerman98 von Björn Jacke |
+| Wortliste & abgeleitete Listen | CC BY-SA 4.0, auf Basis von [wordfreq](https://github.com/rspeer/wordfreq) (Robyn Speer) |
+| Rechtschreibwörterbuch `data/hunspell` | GPL-2.0 oder GPL-3.0, igerman98 (Björn Jacke) |
 | Vorlagen, Beispiel, Doku | CC BY 4.0 |
-
-Einzelheiten in [NOTICE](NOTICE) und [REUSE.toml](REUSE.toml).
 
 ## English
 
-Kreuzwort-Editor is a free, local crossword maker for German: a browser editor with New York Times-style grid rules, a scored list of about 290,000 German word forms, fast autofill (arc consistency plus backtracking, in C with a Python fallback), and a clue editor. It exports a printable A4 page (puzzle plus solution), a single self-contained HTML file that anyone can solve in the browser (host it anywhere static or send it as a file), and `.ipuz`. Run `uv run xw serve`. The interface is German; code, issues and pull requests are welcome in English or German.
+Kreuzwort-Editor is a local, open-source German crossword maker: a browser editor with NYT-style grid rules, a scored list of ~290,000 German word forms, fast autofill (arc consistency + backtracking in C with a Python fallback), and a clue editor. Export creates a printable A4 layout (puzzle + solution), a single self-contained HTML file to send or host statically anywhere, and `.ipuz`. Run `uv run xw serve`. The UI is German; issues and PRs are welcome in English or German.

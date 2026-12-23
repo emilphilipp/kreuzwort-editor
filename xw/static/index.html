@@ -206,7 +206,7 @@
 
 <div id="newBar">
   <b>Neues Projekt:</b>
-  <input type="text" id="newName" placeholder="Name, z.B. weihnachten2026" style="width:190px">
+  <input type="text" id="newName" placeholder="Name, z.B. raetsel_1" style="width:190px">
   <input type="number" id="rowsN" value="17" min="5" max="25" style="width:58px">×<input type="number" id="colsN" value="17" min="5" max="25" style="width:58px">
   <button id="newBtn" class="primary sm">Anlegen</button>
   <button id="cancelNewBtn" class="sm ghost">Abbrechen</button>
@@ -335,10 +335,10 @@
     <div class="panel" id="p-export">
       <div id="checksBox"></div>
 
-      <h3>Rätsel-Info &amp; Widmung</h3>
-      <div class="row"><input type="text" id="title" placeholder="Titel, z.B. „Ladestand“"></div>
+      <h3>Rätsel-Info</h3>
+      <div class="row"><input type="text" id="title" placeholder="Titel"></div>
       <div class="row"><input type="text" id="author" placeholder="von …"></div>
-      <div class="row"><textarea id="note" placeholder="Widmung / Einleitung (erscheint unter dem Titel)" style="width:100%;min-height:52px"></textarea></div>
+      <div class="row"><textarea id="note" placeholder="Untertitel / Einleitung (erscheint unter dem Titel)" style="width:100%;min-height:52px"></textarea></div>
       <div class="row">
         <label class="muted">Symmetrie
           <select id="sym">
@@ -1036,7 +1036,7 @@ $('exportBtn2').onclick = doExport;
   if (!(last && await openPuzzle(last))) {
     const first = $('loadSel').options[0]?.value;
     if (first) await openPuzzle(first);
-    else { applyPuzzle(blankPuzzle(15, 15), 'weihnachten'); await saveNow(); await refreshLists(); }
+    else { applyPuzzle(blankPuzzle(15, 15), 'mein_raetsel'); await saveNow(); await refreshLists(); }
   }
 })();
 </script>
